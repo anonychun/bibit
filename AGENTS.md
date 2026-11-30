@@ -90,7 +90,7 @@ A request goes from middleware to handler to usecase to repository. Handlers own
 - `dto.go` holds request and response structs. `usecase.go` holds `Usecase`. `http_handler.go` and `grpc_handler.go` hold the handlers.
 - Methods take `ctx` and a request struct, and return a pointer to a response struct and an error.
 - Validate first with `validationErr := u.validator.Struct(&req)`. Add extra field errors with `validationErr.AddError(field, err)`, then return `validationErr` when `validationErr.IsFail()`.
-- Map `sql.ErrNoRows` and other expected failures to an `*api.Error` declared in `internal/consts/error.go`.
+- Check `errors.Is(err, sql.ErrNoRows)`, and map it and other expected failures to an `*api.Error` declared in `internal/consts/error.go`.
 - Read request-scoped values, such as the signed-in user, from `ctx` with the `current` package.
 
 Request field tags:
@@ -167,7 +167,7 @@ Unknown error messages never reach the client.
 - Name tests `TestType_Method`. Give each case a `t.Run` whose name states the behavior, such as "returns sql.ErrNoRows when no product has that id".
 - Separate arrange, act, and assert with one blank line each.
 - Use `require` for errors and preconditions, and `assert` for values.
-- Repository tests hit the real test database. Build the repository with `&Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}` and use unique values, such as `uuid.New().String() + "@example.com"`, so tests do not collide.
+- Repository tests hit the real test database. Each test file has a `newRepository()` helper that returns `&Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}`. Use unique values, such as `uuid.New().String() + "@example.com"`, so tests do not collide.
 - Usecase tests build `&Usecase{...}` with mocks for only the fields the case uses, and set expectations with `mock.EXPECT().Method(...).Return(...).Once()`.
 - Handler tests use `httptest` with a mocked usecase and assert the status code, the JSON body with `assert.JSONEq`, and cookies.
 
@@ -175,4 +175,4 @@ Unknown error messages never reach the client.
 
 Use Conventional Commits with a lowercase summary: `feat: add health check`, `fix: shutdown observability`, `refactor: simplify observability`, `chore: bump deps`, `docs: update README`.
 
-Update `README.md` and this file in the same change when a command or layer pattern changes.
+This file is the single reference for commands and layer rules. `README.md` links to it, so update only this file when a command or layer pattern changes. `CLAUDE.md` is a symlink to this file.
