@@ -17,8 +17,8 @@ import (
 func TestRepository_Create(t *testing.T) {
 	t.Run("inserts the session and fills in the generated columns", func(t *testing.T) {
 		ctx := t.Context()
-		sqlDB := do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)
-		repository := &Repository{sqlDB: sqlDB}
+		repository := newRepository()
+		sqlDB := repository.sqlDB
 		userSession := newUserSession(t, ctx, sqlDB)
 
 		err := repository.Create(ctx, userSession)
@@ -29,7 +29,7 @@ func TestRepository_Create(t *testing.T) {
 
 	t.Run("rejects a session for a user that does not exist", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 		userSession := &entity.UserSession{UserId: uuid.New(), IpAddress: "127.0.0.1", UserAgent: "Go test"}
 		userSession.GenerateToken()
 
@@ -42,8 +42,8 @@ func TestRepository_Create(t *testing.T) {
 func TestRepository_FindByToken(t *testing.T) {
 	t.Run("returns the session with that token", func(t *testing.T) {
 		ctx := t.Context()
-		sqlDB := do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)
-		repository := &Repository{sqlDB: sqlDB}
+		repository := newRepository()
+		sqlDB := repository.sqlDB
 		userSession := newUserSession(t, ctx, sqlDB)
 		require.NoError(t, repository.Create(ctx, userSession))
 
@@ -58,7 +58,7 @@ func TestRepository_FindByToken(t *testing.T) {
 
 	t.Run("returns sql.ErrNoRows when no session has that token", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 
 		actualSession, err := repository.FindByToken(ctx, "missing-token")
 
@@ -70,8 +70,8 @@ func TestRepository_FindByToken(t *testing.T) {
 func TestRepository_DeleteByToken(t *testing.T) {
 	t.Run("deletes only the session with that token", func(t *testing.T) {
 		ctx := t.Context()
-		sqlDB := do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)
-		repository := &Repository{sqlDB: sqlDB}
+		repository := newRepository()
+		sqlDB := repository.sqlDB
 		deleted := newUserSession(t, ctx, sqlDB)
 		kept := &entity.UserSession{UserId: deleted.UserId, IpAddress: "127.0.0.1", UserAgent: "Go test"}
 		kept.GenerateToken()
@@ -89,7 +89,7 @@ func TestRepository_DeleteByToken(t *testing.T) {
 
 	t.Run("succeeds when no session has that token", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 
 		err := repository.DeleteByToken(ctx, "missing-token")
 
@@ -108,4 +108,8 @@ func newUserSession(t *testing.T, ctx context.Context, sqlDB dbSql.IDB) *entity.
 	userSession.GenerateToken()
 
 	return userSession
+}
+
+func newRepository() *Repository {
+	return &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
 }

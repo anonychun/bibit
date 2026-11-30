@@ -18,8 +18,8 @@ import (
 func TestRepository_Transaction(t *testing.T) {
 	t.Run("keeps the writes when fn succeeds", func(t *testing.T) {
 		ctx := t.Context()
-		sqlDB := do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)
-		repository := &Repository{sqlDB: sqlDB}
+		repository := newRepository()
+		sqlDB := repository.sqlDB
 		table := newScratchTable(t, ctx, sqlDB)
 
 		err := repository.Transaction(ctx, func(ctx context.Context) error {
@@ -32,8 +32,8 @@ func TestRepository_Transaction(t *testing.T) {
 
 	t.Run("discards the writes and returns the error when fn fails", func(t *testing.T) {
 		ctx := t.Context()
-		sqlDB := do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)
-		repository := &Repository{sqlDB: sqlDB}
+		repository := newRepository()
+		sqlDB := repository.sqlDB
 		table := newScratchTable(t, ctx, sqlDB)
 		expectedErr := errors.New("second write failed")
 
@@ -76,4 +76,8 @@ func countRows(t *testing.T, ctx context.Context, sqlDB dbSql.IDB, table bun.Ide
 	require.NoError(t, err)
 
 	return count
+}
+
+func newRepository() *Repository {
+	return &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
 }

@@ -16,7 +16,7 @@ import (
 func TestRepository_Create(t *testing.T) {
 	t.Run("inserts the user and fills in the generated columns", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 		user := &entity.User{Name: "Ada Lovelace", EmailAddress: uuid.New().String() + "@example.com", PasswordDigest: "password-digest"}
 
 		err := repository.Create(ctx, user)
@@ -29,7 +29,7 @@ func TestRepository_Create(t *testing.T) {
 
 	t.Run("rejects a second user with the same email address", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 		emailAddress := uuid.New().String() + "@example.com"
 		require.NoError(t, repository.Create(ctx, &entity.User{Name: "Ada", EmailAddress: emailAddress, PasswordDigest: "x"}))
 
@@ -42,7 +42,7 @@ func TestRepository_Create(t *testing.T) {
 func TestRepository_FindById(t *testing.T) {
 	t.Run("returns the user with that id", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 		user := &entity.User{Name: "Ada Lovelace", EmailAddress: uuid.New().String() + "@example.com", PasswordDigest: "password-digest"}
 		require.NoError(t, repository.Create(ctx, user))
 
@@ -57,7 +57,7 @@ func TestRepository_FindById(t *testing.T) {
 
 	t.Run("returns sql.ErrNoRows when no user has that id", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 
 		actualUser, err := repository.FindById(ctx, uuid.New())
 
@@ -69,7 +69,7 @@ func TestRepository_FindById(t *testing.T) {
 func TestRepository_FindByEmailAddress(t *testing.T) {
 	t.Run("returns the user with that email address", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 		user := &entity.User{Name: "Ada Lovelace", EmailAddress: uuid.New().String() + "@example.com", PasswordDigest: "password-digest"}
 		require.NoError(t, repository.Create(ctx, user))
 
@@ -81,7 +81,7 @@ func TestRepository_FindByEmailAddress(t *testing.T) {
 
 	t.Run("returns sql.ErrNoRows when no user has that email address", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 
 		actualUser, err := repository.FindByEmailAddress(ctx, uuid.New().String()+"@example.com")
 
@@ -93,7 +93,7 @@ func TestRepository_FindByEmailAddress(t *testing.T) {
 func TestRepository_ExistsByEmailAddress(t *testing.T) {
 	t.Run("reports whether a user has that email address", func(t *testing.T) {
 		ctx := t.Context()
-		repository := &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
+		repository := newRepository()
 		emailAddress := uuid.New().String() + "@example.com"
 		require.NoError(t, repository.Create(ctx, &entity.User{Name: "Ada", EmailAddress: emailAddress, PasswordDigest: "x"}))
 
@@ -105,4 +105,8 @@ func TestRepository_ExistsByEmailAddress(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, exists)
 	})
+}
+
+func newRepository() *Repository {
+	return &Repository{sqlDB: do.MustInvoke[*dbSql.PostgresDB](bootstrap.Injector)}
 }

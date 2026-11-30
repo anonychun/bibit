@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"github.com/anonychun/bibit/internal/bootstrap"
 	"github.com/anonychun/bibit/internal/consts"
@@ -105,7 +106,7 @@ func (u *Usecase) SignIn(ctx context.Context, req SignInRequest) (*SignInRespons
 	}
 
 	user, err := u.userRepository.FindByEmailAddress(ctx, req.EmailAddress)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return nil, consts.ErrInvalidCredentials
 	} else if err != nil {
 		return nil, err
