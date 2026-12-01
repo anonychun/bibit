@@ -26,9 +26,6 @@ git clone --depth 1 https://github.com/anonychun/bibit.git "$TMP_DIR"
 cd "$TMP_DIR"
 grep -rl "github.com/anonychun/bibit" . | xargs perl -pi -e "s|github.com/anonychun/bibit|$PROJECT|g"
 
-# Rename the project in document headings
-perl -pi -e "s|^# Bibit\$|# $DIR_NAME|" README.md AGENTS.md
-
 # Copy .env.sample to .env
 cp .env.sample .env
 
